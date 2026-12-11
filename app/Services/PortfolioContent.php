@@ -17,6 +17,11 @@ final class PortfolioContent
 {
     private const PREFIX = 'portfolio.';
 
+    /** Destacado + 6 secundarios. */
+    private const YOUTUBE_LIMIT = 7;
+
+    private const TWITCH_LIMIT = 6;
+
     /**
      * All cached portfolio collections, keyed by cache key.
      */
@@ -72,18 +77,37 @@ final class PortfolioContent
     /** @return Collection<int, Video> */
     public static function youtubeVideos(): Collection
     {
-        return Cache::rememberForever(self::PREFIX.'youtube_videos', fn () => Video::query()->where('platform', 'youtube')->published()->orderByDesc('is_featured')->get());
+        return Cache::rememberForever(self::PREFIX.'youtube_videos', fn () => self::latestVideos('youtube', self::YOUTUBE_LIMIT));
     }
 
     /** @return Collection<int, Video> */
     public static function twitchVideos(): Collection
     {
-        return Cache::rememberForever(self::PREFIX.'twitch_videos', fn () => Video::query()->where('platform', 'twitch')->published()->get());
+        return Cache::rememberForever(self::PREFIX.'twitch_videos', fn () => self::latestVideos('twitch', self::TWITCH_LIMIT));
     }
 
     /** @return Collection<int, SocialLink> */
     public static function socials(): Collection
     {
         return Cache::rememberForever(self::PREFIX.'socials', fn () => SocialLink::query()->published()->get());
+    }
+
+    /**
+     * Destacados primero, después el orden manual del panel y, a igual orden
+     * (los sincronizados quedan todos en sort = 0), los más recientes.
+     *
+     * @return Collection<int, Video>
+     */
+    private static function latestVideos(string $platform, int $limit): Collection
+    {
+        return Video::query()
+            ->where('platform', $platform)
+            ->where('is_published', true)
+            ->orderByDesc('is_featured')
+            ->orderBy('sort')
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
     }
 }

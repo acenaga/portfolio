@@ -49,12 +49,25 @@ final class TwitchApi
                 'external_id' => $item['id'] ?? null,
                 'title' => $item['title'] ?? '',
                 'url' => $item['url'] ?? null,
-                'thumbnail_url' => $item['thumbnail_url'] ?? null,
+                // Helix devuelve la miniatura con placeholders de tamaño.
+                'thumbnail_url' => isset($item['thumbnail_url'])
+                    ? str_replace(['%{width}', '%{height}'], ['640', '360'], $item['thumbnail_url'])
+                    : null,
                 'views' => $item['view_count'] ?? 0,
-                'duration_seconds' => YouTubeApi::parseIso8601Duration($item['duration'] ?? 'PT0S'),
+                'duration_seconds' => self::parseDuration($item['duration'] ?? '0s'),
                 'published_at' => $item['created_at'] ?? null,
                 'platform' => VideoPlatform::Twitch,
             ])
             ->filter(fn (array $video): bool => ! empty($video['external_id']));
+    }
+
+    /** Convierte la duración de Helix (3h21m45s, 45m2s, 38s) a segundos. */
+    public static function parseDuration(string $duration): int
+    {
+        if (! preg_match('/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/', $duration, $matches)) {
+            return 0;
+        }
+
+        return (int) ($matches[1] ?? 0) * 3600 + (int) ($matches[2] ?? 0) * 60 + (int) ($matches[3] ?? 0);
     }
 }
