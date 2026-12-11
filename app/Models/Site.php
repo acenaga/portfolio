@@ -29,7 +29,23 @@ class Site extends Model implements HasMedia
             ->singleFile()
             ->registerMediaConversions(function (Media $media): void {
                 $this->addMediaConversion('og')
-                    ->fit(Fit::Crop, 1200, 630);
+                    ->fit(Fit::Crop, 1200, 630)
+                    ->nonQueued();
             });
+    }
+
+    /**
+     * URL de la og:image recortada a 1200×630, o null si no hay imagen subida.
+     * Si la conversión todavía no existe se usa el original.
+     */
+    public function ogImageUrl(): ?string
+    {
+        $media = $this->getFirstMedia('og');
+
+        if ($media === null) {
+            return null;
+        }
+
+        return $media->hasGeneratedConversion('og') ? $media->getUrl('og') : $media->getUrl();
     }
 }

@@ -3,6 +3,7 @@
 use App\Enums\CourseLevel;
 use App\Enums\VideoPlatform;
 use App\Models\Course;
+use App\Models\InstagramPost;
 use App\Models\Post;
 use App\Models\Project;
 use App\Models\Site;
@@ -145,6 +146,7 @@ return [
         CourseLevel::class,
         VideoPlatform::class,
         Course::class,
+        InstagramPost::class,
         Post::class,
         Project::class,
         Site::class,

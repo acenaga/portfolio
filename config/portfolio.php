@@ -19,7 +19,8 @@ return [
     ],
 
     'instagram' => [
-        // Cuenta profesional de IG vinculada a la app de Meta.
+        // API de Instagram con inicio de sesión de Instagram (graph.instagram.com).
+        // El token del env es el valor inicial; el renovado se guarda en InstagramSettings.
         'user_id' => env('INSTAGRAM_USER_ID'),
         'access_token' => env('INSTAGRAM_ACCESS_TOKEN'),
     ],

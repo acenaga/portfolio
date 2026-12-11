@@ -25,3 +25,11 @@ test('admins can access the panel dashboard', function () {
         ->get('/admin')
         ->assertOk();
 });
+
+test('admins without app mfa are sent to set it up before using the panel', function () {
+    $admin = User::factory()->admin()->withoutAppAuthentication()->create();
+
+    $this->actingAs($admin)
+        ->get('/admin')
+        ->assertRedirect(route('filament.admin.auth.multi-factor-authentication.set-up-required'));
+});
