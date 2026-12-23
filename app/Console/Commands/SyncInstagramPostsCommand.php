@@ -15,8 +15,8 @@ class SyncInstagramPostsCommand extends Command
 
     public function handle(InstagramApi $instagramApi): int
     {
-        if (empty(config('portfolio.instagram.user_id')) || empty(config('portfolio.instagram.access_token'))) {
-            $this->warn('INSTAGRAM_USER_ID/INSTAGRAM_ACCESS_TOKEN no están configurados. No se sincroniza nada.');
+        if (! $instagramApi->isConfigured()) {
+            $this->warn('No hay token de Instagram configurado (INSTAGRAM_ACCESS_TOKEN). No se sincroniza nada.');
 
             return self::SUCCESS;
         }

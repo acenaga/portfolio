@@ -354,7 +354,11 @@
                 @if ($featuredVideo)
                     <a href="{{ $featuredVideo->url }}" class="yt-card featured">
                         <div class="yt-thumb">
-                            <div class="yt-thumb-icon" style="font-size: 96px;">{{ $featuredVideo->icon }}</div>
+                            @if (filled($featuredVideo->thumbnail_url))
+                                <img src="{{ $featuredVideo->thumbnail_url }}" alt="" class="yt-thumb-img" width="1280" height="720" loading="lazy">
+                            @else
+                                <div class="yt-thumb-icon" style="font-size: 96px;">{{ $featuredVideo->icon }}</div>
+                            @endif
                             <div style="position: absolute; bottom: 12px; left: 12px; font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; opacity: 0.85;">./video_001.mp4</div>
                             <div class="yt-play">
                                 <div class="yt-play-icon"><x-mockup-icon name="play" :size="26" /></div>
@@ -372,7 +376,11 @@
                 @foreach ($secondaryVideos as $index => $video)
                     <a href="{{ $video->url }}" class="yt-card" wire:key="yt-card-{{ $index }}">
                         <div class="yt-thumb">
-                            <div class="yt-thumb-icon" style="font-size: 64px;">{{ $video->icon }}</div>
+                            @if (filled($video->thumbnail_url))
+                                <img src="{{ $video->thumbnail_url }}" alt="" class="yt-thumb-img" width="640" height="360" loading="lazy">
+                            @else
+                                <div class="yt-thumb-icon" style="font-size: 64px;">{{ $video->icon }}</div>
+                            @endif
                             <div style="position: absolute; bottom: 12px; left: 12px; font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; opacity: 0.85;">./video_{{ str_pad((string) ($index + 2), 3, '0', STR_PAD_LEFT) }}.mp4</div>
                             <div class="yt-play">
                                 <div class="yt-play-icon"><x-mockup-icon name="play" :size="26" /></div>
@@ -409,7 +417,11 @@
                 @foreach ($twitchVideos as $index => $video)
                     <a href="{{ $video->url }}" class="yt-card{{ $video->is_featured && $index === 0 ? ' featured' : '' }}" wire:key="tw-card-{{ $index }}">
                         <div class="yt-thumb">
-                            <div class="yt-thumb-icon" style="font-size: 72px;">{{ $video->icon }}</div>
+                            @if (filled($video->thumbnail_url))
+                                <img src="{{ $video->thumbnail_url }}" alt="" class="yt-thumb-img" width="640" height="360" loading="lazy">
+                            @else
+                                <div class="yt-thumb-icon" style="font-size: 72px;">{{ $video->icon }}</div>
+                            @endif
                             <div class="yt-duration">
                                 @if ($video->is_live)
                                     {{ $copy['twLive'] }}

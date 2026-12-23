@@ -7,13 +7,15 @@
         // Los valores viven en SiteSettings y las imágenes en el modelo Site (gestionables desde /admin).
         $settings = app(App\Settings\SiteSettings::class);
         $site = App\Models\Site::query()->first();
+        $ogImage = $site?->ogImageUrl();
         $seo = [
             'title' => $settings->seo_title,
             'description' => $settings->seo_description,
             'url' => url('/'),
-            'image' => $site?->getFirstMediaUrl('og') ?: asset('mockup/og-cover.jpg'),
-            'imageWidth' => 1200,
-            'imageHeight' => 630,
+            'image' => $ogImage ?: asset('mockup/og-cover.jpg'),
+            // El placeholder es 400×400: solo declaramos 1200×630 cuando hay imagen recortada.
+            'imageWidth' => $ogImage ? 1200 : 400,
+            'imageHeight' => $ogImage ? 630 : 400,
             'siteName' => 'acenaga.dev',
             'locale' => 'es_AR',
         ];

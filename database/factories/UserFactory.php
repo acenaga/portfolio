@@ -43,6 +43,19 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'is_admin' => true,
+            // El panel exige MFA: el admin de los tests ya lo tiene configurado.
+            'app_authentication_secret' => 'JBSWY3DPEHPK3PXP',
+        ]);
+    }
+
+    /**
+     * Indicate that the user has not set up app MFA for the admin panel.
+     */
+    public function withoutAppAuthentication(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'app_authentication_secret' => null,
+            'app_authentication_recovery_codes' => null,
         ]);
     }
 

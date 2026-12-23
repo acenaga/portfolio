@@ -96,10 +96,10 @@ test('twitch sync upserts vods with the helix data', function () {
                     'id' => '555',
                     'title' => 'VOD refactor',
                     'url' => 'https://twitch.tv/videos/555',
-                    'duration' => 'PT3H42M18S',
+                    'duration' => '3h42m18s',
                     'view_count' => 8400,
                     'created_at' => '2026-04-20T20:00:00Z',
-                    'thumbnail_url' => 'https://twitch.tv/thumb.jpg',
+                    'thumbnail_url' => 'https://static-cdn.jtvnw.net/thumb-%{width}x%{height}.jpg',
                 ],
             ],
         ]),
@@ -114,8 +114,18 @@ test('twitch sync upserts vods with the helix data', function () {
     expect($video->external_id)->toBe('555')
         ->and($video->views)->toBe(8400)
         ->and($video->duration_seconds)->toBe(13338)
+        ->and($video->thumbnail_url)->toBe('https://static-cdn.jtvnw.net/thumb-640x360.jpg')
         ->and($video->url)->toBe('https://twitch.tv/videos/555');
 });
+
+test('twitch durations are parsed from the helix format', function (string $duration, int $seconds) {
+    expect(App\Integrations\TwitchApi::parseDuration($duration))->toBe($seconds);
+})->with([
+    ['3h42m18s', 13338],
+    ['45m2s', 2702],
+    ['38s', 38],
+    ['basura', 0],
+]);
 
 test('sync commands do nothing without credentials', function () {
     $this->artisan('posts:sync')->assertSuccessful();
@@ -140,4 +150,17 @@ test('home page renders posts from the mirror', function () {
     $response->assertOk();
     $response->assertSee('Post renderizado en el home', false);
     $response->assertSee('Laravel', false);
+});
+
+test('home page shows the thumbnail of synced videos', function () {
+    Video::factory()->create([
+        'platform' => VideoPlatform::YouTube,
+        'title' => 'Video con miniatura',
+        'thumbnail_url' => 'https://i.ytimg.com/vi/abc123xyz99/hqdefault.jpg',
+        'icon' => null,
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('https://i.ytimg.com/vi/abc123xyz99/hqdefault.jpg', false);
 });

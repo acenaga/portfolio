@@ -39,7 +39,7 @@ Toda entidad lleva `sort` (orden drag & drop en el panel) y `is_published` (publ
 | Blog (otra página) | `Post` | `posts:sync` cada hora | `PORTFOLIO_BLOG_API_URL`, `PORTFOLIO_BLOG_API_TOKEN` |
 | YouTube | `Video` | `videos:sync-youtube` diario | `YOUTUBE_API_KEY`, `PORTFOLIO_YOUTUBE_HANDLE` |
 | Twitch | `Video` (misma tabla, `platform=twitch`) | `videos:sync-twitch` diario | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `PORTFOLIO_TWITCH_LOGIN` |
-| Instagram | `InstagramPost` | `instagram:sync` cada hora | `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN` |
+| Instagram | `InstagramPost` | `instagram:sync` cada hora | `INSTAGRAM_ACCESS_TOKEN` (valor inicial; el renovado vive en `InstagramSettings`), `INSTAGRAM_USER_ID` opcional |
 
 Las tablas espejo son **local-first**: si el origen se cae, el portfolio sigue funcionando con la última sync. En el panel aparecen de solo lectura con un toggle "Visible en el home" — se cura qué mostrar sin editar la fuente. Sin credenciales, los sync son no-op con aviso (y el panel sigue operable a mano para videos).
 
@@ -57,7 +57,7 @@ GET /api/posts                                    (Authorization: Bearer <token>
 
 `App\Services\PortfolioContent` expone todas las colecciones con `Cache::rememberForever`. Los observers (`PortfolioContentObserver` en cada modelo via `#[ObservedBy]`) vacían la cache con cualquier save/delete — sea desde Filament, tinker o seeders. Por eso el home refleja las ediciones al instante.
 
-**Ojo**: `config/cache.php` define `serializable_classes` como una allowlist explícita — el portfolio cachea modelos Eloquent, y con el default `false` del starter kit la deserialización rompería. Si se agrega una nueva entidad cacheada, sumar su clase ahí.
+**Ojo**: `config/cache.php` define `serializable_classes` como una allowlist explícita — el portfolio cachea modelos Eloquent, y con el default `false` del starter kit la deserialización rompería. Si se agrega una nueva entidad cacheada, sumar su clase ahí. Hay un test que lee el home desde una cache serializada para detectarlo.
 
 ## Imágenes
 
@@ -75,7 +75,7 @@ Además del SEO, en settings viven los taglines rotativos del hero, los párrafo
 
 ## Panel de administración
 
-`/admin` (Filament) con login propio y 2FA heredado de Fortify. El acceso está limitado por `User::is_admin` (`canAccessPanel`). Se crea el usuario admin con:
+`/admin` (Filament) con login propio y MFA por app (TOTP) **obligatorio**: en el primer ingreso Filament pide configurarlo y guarda códigos de recuperación. Es independiente del 2FA de Fortify (que solo cubre `/login`). El acceso está limitado por `User::is_admin` (`canAccessPanel`). El registro público está deshabilitado. Se crea el usuario admin con:
 
 ```env
 ADMIN_EMAIL=tu@email.com
@@ -111,7 +111,7 @@ php artisan posts:sync          # syncs manuales (no-op sin credenciales)
 php artisan videos:sync-youtube
 php artisan videos:sync-twitch
 php artisan instagram:sync
-php artisan instagram:refresh-token   # renueva el token IG de larga vida (~60 días)
+php artisan instagram:refresh-token   # renueva el token IG (~60 días) y lo guarda encriptado en la base
 ```
 
 ### Detalles técnicos que muerden

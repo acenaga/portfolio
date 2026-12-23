@@ -2,34 +2,51 @@
 
 namespace App\Integrations;
 
+use App\Settings\InstagramSettings;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Cliente de Instagram Graph API:últimos posts de la cuenta profesional.
+ * Cliente de la API de Instagram con inicio de sesión de Instagram (graph.instagram.com):
+ * últimos posts de la cuenta profesional y renovación del token de larga vida.
  *
- * Requiere INSTAGRAM_USER_ID + INSTAGRAM_ACCESS_TOKEN (de larga vida) en el env.
+ * El token vive en InstagramSettings (encriptado en la base). INSTAGRAM_ACCESS_TOKEN
+ * del env solo se usa como valor inicial, hasta la primera renovación.
  */
 final class InstagramApi
 {
+    private const BASE_URL = 'https://graph.instagram.com';
+
     private const GRAPH_VERSION = 'v21.0';
+
+    public function __construct(private readonly InstagramSettings $settings) {}
+
+    public function token(): string
+    {
+        return (string) ($this->settings->access_token ?: config('portfolio.instagram.access_token'));
+    }
+
+    public function isConfigured(): bool
+    {
+        return $this->token() !== '';
+    }
 
     /** @return Collection<int, array<string, mixed>> */
     public function posts(int $limit = 12): Collection
     {
-        $userId = (string) config('portfolio.instagram.user_id');
-        $token = (string) config('portfolio.instagram.access_token');
-
-        if ($userId === '' || $token === '') {
+        if (! $this->isConfigured()) {
             return collect();
         }
 
-        $response = Http::baseUrl('https://graph.facebook.com')
-            ->throw()
+        // Sin INSTAGRAM_USER_ID se usa la cuenta dueña del token.
+        $userId = (string) config('portfolio.instagram.user_id') ?: 'me';
+
+        $response = $this->client()
             ->get(self::GRAPH_VERSION.'/'.$userId.'/media', [
                 'fields' => 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count',
                 'limit' => $limit,
-                'access_token' => $token,
+                'access_token' => $this->token(),
             ])
             ->json('data') ?? [];
 
@@ -49,22 +66,34 @@ final class InstagramApi
     }
 
     /**
-     * Renueva el token de larga vida (los actuales caducan a los ~60 días).
-     * Devuelve el nuevo token para actualizar el env del servidor.
+     * Renueva el token de larga vida (caduca a los ~60 días) y lo guarda en la base.
+     * Devuelve true si se renovó.
      */
-    public function refreshedToken(): ?string
+    public function refreshToken(): bool
     {
-        $token = (string) config('portfolio.instagram.access_token');
-
-        if ($token === '') {
-            return null;
+        if (! $this->isConfigured()) {
+            return false;
         }
 
-        return Http::asJson()->throw()
-            ->get(self::GRAPH_VERSION.'/refresh_access_token', [
+        $newToken = $this->client()
+            ->get('refresh_access_token', [
                 'grant_type' => 'ig_refresh_token',
-                'access_token' => $token,
+                'access_token' => $this->token(),
             ])
             ->json('access_token');
+
+        if (empty($newToken)) {
+            return false;
+        }
+
+        $this->settings->access_token = $newToken;
+        $this->settings->save();
+
+        return true;
+    }
+
+    private function client(): PendingRequest
+    {
+        return Http::baseUrl(self::BASE_URL)->acceptJson()->throw();
     }
 }
